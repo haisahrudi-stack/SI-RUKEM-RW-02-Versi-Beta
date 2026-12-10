@@ -43,6 +43,7 @@ export function Topbar({
               <option value="ketua">Ketua</option>
               <option value="bendahara">Bendahara</option>
               <option value="sekretaris">Sekretaris</option>
+              <option value="anggota">Anggota RUKEM (Terbatas)</option>
             </select>
           </label>
         )}

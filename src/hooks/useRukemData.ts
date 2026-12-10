@@ -17,6 +17,7 @@ import { db, handleFirestoreError, OperationType } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import {
   FIELD_LIMITS,
+  ROLE_PERMISSIONS,
   sanitizeNum,
   sanitizeStr,
   type AnggotaItem,
@@ -27,6 +28,7 @@ import {
   type JadwalPengajianItem,
   type KasItem,
   type KotakKelilingItem,
+  type ModuleKey,
   type PengumumanItem,
   type PengurusItem,
   type UserInvite,
@@ -99,6 +101,9 @@ export function useRukemData() {
     setError(null);
 
     try {
+      const canRead = (key: ModuleKey) =>
+        ROLE_PERMISSIONS[profile.role].readModules.includes(key);
+
       const [
         anggota,
         pengurus,
@@ -111,16 +116,36 @@ export function useRukemData() {
         jadwalPengajian,
         pengumuman,
       ] = await Promise.all([
-        fetchCollection<AnggotaItem>('anggota', 'nama', 'asc'),
-        fetchCollection<PengurusItem>('pengurus', 'nama', 'asc'),
-        fetchCollection<IuranItem>('iuran', 'tanggal', 'desc'),
-        fetchCollection<KasItem>('kas', 'tanggal', 'desc'),
-        fetchCollection<KotakKelilingItem>('kotak_keliling', 'tanggal', 'desc'),
-        fetchCollection<Dana17Item>('dana_17', 'tanggal', 'desc'),
-        fetchCollection<DanaTuanRumahItem>('dana_tuan_rumah', 'tanggal', 'desc'),
-        fetchCollection<InventarisItem>('inventaris', 'kodeBarang', 'asc'),
-        fetchCollection<JadwalPengajianItem>('jadwal_pengajian', 'tanggal', 'desc'),
-        fetchCollection<PengumumanItem>('pengumuman', 'tanggal', 'desc'),
+        canRead('anggota')
+          ? fetchCollection<AnggotaItem>('anggota', 'nama', 'asc')
+          : Promise.resolve([]),
+        canRead('pengurus')
+          ? fetchCollection<PengurusItem>('pengurus', 'nama', 'asc')
+          : Promise.resolve([]),
+        canRead('iuran')
+          ? fetchCollection<IuranItem>('iuran', 'tanggal', 'desc')
+          : Promise.resolve([]),
+        canRead('kas')
+          ? fetchCollection<KasItem>('kas', 'tanggal', 'desc')
+          : Promise.resolve([]),
+        canRead('kotak_keliling')
+          ? fetchCollection<KotakKelilingItem>('kotak_keliling', 'tanggal', 'desc')
+          : Promise.resolve([]),
+        canRead('dana_17')
+          ? fetchCollection<Dana17Item>('dana_17', 'tanggal', 'desc')
+          : Promise.resolve([]),
+        canRead('dana_tuan_rumah')
+          ? fetchCollection<DanaTuanRumahItem>('dana_tuan_rumah', 'tanggal', 'desc')
+          : Promise.resolve([]),
+        canRead('inventaris')
+          ? fetchCollection<InventarisItem>('inventaris', 'kodeBarang', 'asc')
+          : Promise.resolve([]),
+        canRead('jadwal_pengajian')
+          ? fetchCollection<JadwalPengajianItem>('jadwal_pengajian', 'tanggal', 'desc')
+          : Promise.resolve([]),
+        canRead('pengumuman')
+          ? fetchCollection<PengumumanItem>('pengumuman', 'tanggal', 'desc')
+          : Promise.resolve([]),
       ]);
 
       let users: UserProfile[] = [];

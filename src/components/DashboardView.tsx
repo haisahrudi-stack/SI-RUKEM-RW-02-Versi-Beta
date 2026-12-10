@@ -63,6 +63,15 @@ export function DashboardView({
 
   const activePengumuman = data.pengumuman.filter((p) => p.aktif).slice(0, 4);
 
+  const isLimitedMember = activeRole === 'anggota';
+  const myIuranCount = profile
+    ? iuranLunas.filter(
+        (i) =>
+          i.namaAnggota.toLowerCase().includes(profile.nama.toLowerCase()) ||
+          profile.nama.toLowerCase().includes(i.namaAnggota.toLowerCase())
+      ).length
+    : 0;
+
   const handleSeed = async () => {
     setSeeding(true);
     try {
@@ -87,7 +96,7 @@ export function DashboardView({
           </p>
         </div>
 
-        {isEmptyAll && (
+        {!isLimitedMember && isEmptyAll && (
           <button
             type="button"
             disabled={seeding}
@@ -102,17 +111,33 @@ export function DashboardView({
 
       {/* 4 Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white border border-[#e3eaf0] rounded-[14px] shadow-[0_8px_24px_#18364b12] p-[18px]">
-          <span className="block text-[#6b7b88] text-[13px] font-semibold">
-            Anggota Aktif
-          </span>
-          <b className="block text-[25px] font-bold text-[#203040] my-2 font-numeric">
-            {anggotaAktif}
-          </b>
-          <small className="text-[#6b7b88] text-[12px] tabular-nums">
-            Total terdaftar: {data.anggota.length} warga
-          </small>
-        </div>
+        {isLimitedMember ? (
+          <div className="bg-white border border-[#e3eaf0] rounded-[14px] shadow-[0_8px_24px_#18364b12] p-[18px]">
+            <span className="block text-[#6b7b88] text-[13px] font-semibold">
+              Akses Anggota RUKEM
+            </span>
+            <b className="block text-[20px] font-bold text-[#203040] my-2.5">
+              Mode Baca Terbatas
+            </b>
+            <small className="text-[#6b7b88] text-[12px] tabular-nums">
+              {myIuranCount > 0
+                ? `${myIuranCount} iuran lunas sesuai nama Anda`
+                : 'Akses transparansi kas, jadwal & info'}
+            </small>
+          </div>
+        ) : (
+          <div className="bg-white border border-[#e3eaf0] rounded-[14px] shadow-[0_8px_24px_#18364b12] p-[18px]">
+            <span className="block text-[#6b7b88] text-[13px] font-semibold">
+              Anggota Aktif
+            </span>
+            <b className="block text-[25px] font-bold text-[#203040] my-2 font-numeric">
+              {anggotaAktif}
+            </b>
+            <small className="text-[#6b7b88] text-[12px] tabular-nums">
+              Total terdaftar: {data.anggota.length} warga
+            </small>
+          </div>
+        )}
 
         <div className="bg-white border border-[#e3eaf0] rounded-[14px] shadow-[0_8px_24px_#18364b12] p-[18px]">
           <span className="block text-[#6b7b88] text-[13px] font-semibold">
@@ -205,19 +230,25 @@ export function DashboardView({
               </span>
             </div>
 
-            <div className="flex justify-between items-center py-3 border-b border-[#edf1f4]">
-              <div>
-                <div className="font-semibold text-[#203040]">Perolehan Kotak Keliling</div>
-                <small className="text-[#6b7b88] tabular-nums">
-                  {data.kotakKeliling.length} kegiatan tercatat
-                </small>
+            {canReadModule('kotak_keliling') && (
+              <div className="flex justify-between items-center py-3 border-b border-[#edf1f4]">
+                <div>
+                  <div className="font-semibold text-[#203040]">Perolehan Kotak Keliling</div>
+                  <small className="text-[#6b7b88] tabular-nums">
+                    {data.kotakKeliling.length} kegiatan tercatat
+                  </small>
+                </div>
+                <span className="font-numeric font-semibold text-[#203040]">
+                  {formatRupiah(totalKotakKeliling)}
+                </span>
               </div>
-              <span className="font-numeric font-semibold text-[#203040]">
-                {formatRupiah(totalKotakKeliling)}
-              </span>
-            </div>
+            )}
 
-            <div className="flex justify-between items-center py-3 border-b border-[#edf1f4]">
+            <div
+              className={`flex justify-between items-center py-3 ${
+                canReadModule('dana_tuan_rumah') ? 'border-b border-[#edf1f4]' : ''
+              }`}
+            >
               <div>
                 <div className="font-semibold text-[#203040]">Saldo Dana 17 Agustus</div>
                 <small className="text-[#6b7b88] tabular-nums">
@@ -229,17 +260,19 @@ export function DashboardView({
               </span>
             </div>
 
-            <div className="flex justify-between items-center py-3">
-              <div>
-                <div className="font-semibold text-[#203040]">Dana Tuan Rumah Pengajian</div>
-                <small className="text-[#6b7b88] tabular-nums">
-                  Belum diserahkan: {formatRupiah(tuanRumahBelumSerah)}
-                </small>
+            {canReadModule('dana_tuan_rumah') && (
+              <div className="flex justify-between items-center py-3">
+                <div>
+                  <div className="font-semibold text-[#203040]">Dana Tuan Rumah Pengajian</div>
+                  <small className="text-[#6b7b88] tabular-nums">
+                    Belum diserahkan: {formatRupiah(tuanRumahBelumSerah)}
+                  </small>
+                </div>
+                <span className="font-numeric font-bold text-[#203040]">
+                  {formatRupiah(totalTuanRumah)}
+                </span>
               </div>
-              <span className="font-numeric font-bold text-[#203040]">
-                {formatRupiah(totalTuanRumah)}
-              </span>
-            </div>
+            )}
           </div>
         </div>
 

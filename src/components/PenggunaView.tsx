@@ -123,6 +123,7 @@ export function PenggunaView({
               <option value="ketua">Ketua</option>
               <option value="bendahara">Bendahara</option>
               <option value="sekretaris">Sekretaris</option>
+              <option value="anggota">Anggota RUKEM (Akses Terbatas)</option>
               <option value="admin">Administrator</option>
             </select>
           </div>
@@ -213,6 +214,7 @@ export function PenggunaView({
                           <option value="ketua">Ketua</option>
                           <option value="bendahara">Bendahara</option>
                           <option value="sekretaris">Sekretaris</option>
+                          <option value="anggota">Anggota RUKEM (Terbatas)</option>
                         </select>
                       </td>
                       <td className="px-4 py-3 text-[13px]">

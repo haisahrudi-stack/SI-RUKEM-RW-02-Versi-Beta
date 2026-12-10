@@ -54,7 +54,11 @@ service cloud.firestore {
     }
 
     function isValidRole(role) {
-      return role in ['admin', 'ketua', 'bendahara', 'sekretaris'];
+      return role in ['admin', 'ketua', 'bendahara', 'sekretaris', 'anggota'];
+    }
+
+    function isOfficerReader() {
+      return isAdmin() || (hasActiveProfile() && currentRole() in ['ketua', 'bendahara', 'sekretaris']);
     }
 
     function isOperationalReader() {
@@ -312,8 +316,8 @@ service cloud.firestore {
     }
 
     match /anggota/{anggotaId} {
-      allow get: if isValidId(anggotaId) && isOperationalReader();
-      allow list: if isOperationalReader();
+      allow get: if isValidId(anggotaId) && isOfficerReader();
+      allow list: if isOfficerReader();
       allow create: if isValidId(anggotaId) && canManageSecretariat() && isValidAnggota(incoming()) && hasValidAuditCreate(incoming());
       allow update: if isValidId(anggotaId)
         && canManageSecretariat()
@@ -360,8 +364,8 @@ service cloud.firestore {
     }
 
     match /kotak_keliling/{kotakId} {
-      allow get: if isValidId(kotakId) && isOperationalReader();
-      allow list: if isOperationalReader();
+      allow get: if isValidId(kotakId) && isOfficerReader();
+      allow list: if isOfficerReader();
       allow create: if isValidId(kotakId) && canManageFinance() && isValidKotakKeliling(incoming()) && hasValidAuditCreate(incoming());
       allow update: if isValidId(kotakId)
         && canManageFinance()
@@ -396,8 +400,8 @@ service cloud.firestore {
     }
 
     match /jadwal_pengajian/{jadwalId} {
-      allow get: if isValidId(jadwalId) && isOperationalReader();
-      allow list: if isOperationalReader();
+      allow get: if isValidId(jadwalId) && (isOperationalReader() || existing().status == 'Terjadwal');
+      allow list: if isOperationalReader() || resource.data.status == 'Terjadwal';
       allow create: if isValidId(jadwalId) && canManageSecretariat() && isValidJadwalPengajian(incoming()) && hasValidAuditCreate(incoming());
       allow update: if isValidId(jadwalId)
         && canManageSecretariat()
@@ -408,8 +412,8 @@ service cloud.firestore {
     }
 
     match /pengumuman/{pengumumanId} {
-      allow get: if isValidId(pengumumanId) && isOperationalReader();
-      allow list: if isOperationalReader();
+      allow get: if isValidId(pengumumanId) && (isOperationalReader() || existing().aktif == true);
+      allow list: if isOperationalReader() || resource.data.aktif == true;
       allow create: if isValidId(pengumumanId) && canManageSecretariat() && isValidPengumuman(incoming()) && hasValidAuditCreate(incoming());
       allow update: if isValidId(pengumumanId)
         && canManageSecretariat()
@@ -420,8 +424,8 @@ service cloud.firestore {
     }
 
     match /dana_tuan_rumah/{danaId} {
-      allow get: if isValidId(danaId) && isOperationalReader();
-      allow list: if isOperationalReader();
+      allow get: if isValidId(danaId) && isOfficerReader();
+      allow list: if isOfficerReader();
       allow create: if isValidId(danaId) && canManageFinance() && isValidDanaTuanRumah(incoming()) && hasValidAuditCreate(incoming());
       allow update: if isValidId(danaId)
         && canManageFinance()

@@ -34,7 +34,7 @@ export function CrudModuleView({
     tuanRumahName?: string
   ) => Promise<void>;
 }) {
-  const { profile, canWriteModule } = useAuth();
+  const { profile, activeRole, canWriteModule } = useAuth();
   const config = MODULE_CONFIGS[moduleKey];
   const canWrite = canWriteModule(moduleKey);
 
@@ -529,15 +529,17 @@ export function CrudModuleView({
             </select>
           )}
 
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            disabled={filteredRows.length === 0}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[9px] bg-[#eaf2f6] hover:bg-[#dce9f0] disabled:opacity-45 text-[#15324b] text-[13px] font-semibold border-0 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
-          >
-            <Download className="w-4 h-4" />
-            Ekspor CSV
-          </button>
+          {activeRole !== 'anggota' && (
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              disabled={filteredRows.length === 0}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[9px] bg-[#eaf2f6] hover:bg-[#dce9f0] disabled:opacity-45 text-[#15324b] text-[13px] font-semibold border-0 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+            >
+              <Download className="w-4 h-4" />
+              Ekspor CSV
+            </button>
+          )}
 
           {canWrite && (
             <button

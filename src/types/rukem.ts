@@ -1,4 +1,4 @@
-export type UserRole = 'admin' | 'ketua' | 'bendahara' | 'sekretaris';
+export type UserRole = 'admin' | 'ketua' | 'bendahara' | 'sekretaris' | 'anggota';
 
 export type ModuleKey =
   | 'dashboard'
@@ -204,6 +204,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   ketua: 'Ketua RUKEM',
   bendahara: 'Bendahara',
   sekretaris: 'Sekretaris',
+  anggota: 'Anggota RUKEM (Terbatas)',
 };
 
 export const ROLE_PERMISSIONS: Record<
@@ -294,5 +295,18 @@ export const ROLE_PERMISSIONS: Record<
       'laporan',
     ],
     writeModules: ['anggota', 'pengurus', 'inventaris', 'jadwal_pengajian', 'pengumuman'],
+  },
+  anggota: {
+    readModules: [
+      'dashboard',
+      'pengurus',
+      'iuran',
+      'kas',
+      'dana_17',
+      'inventaris',
+      'jadwal_pengajian',
+      'pengumuman',
+    ],
+    writeModules: [],
   },
 };

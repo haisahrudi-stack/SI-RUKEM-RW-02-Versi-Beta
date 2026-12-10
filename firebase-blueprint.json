@@ -8,7 +8,7 @@
         "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 120 },
         "nama": { "type": "string", "minLength": 1, "maxLength": 100 },
-        "role": { "type": "string", "enum": ["admin", "ketua", "bendahara", "sekretaris"] },
+        "role": { "type": "string", "enum": ["admin", "ketua", "bendahara", "sekretaris", "anggota"] },
         "aktif": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -22,7 +22,7 @@
       "properties": {
         "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 120 },
         "nama": { "type": "string", "minLength": 1, "maxLength": 100 },
-        "role": { "type": "string", "enum": ["admin", "ketua", "bendahara", "sekretaris"] },
+        "role": { "type": "string", "enum": ["admin", "ketua", "bendahara", "sekretaris", "anggota"] },
         "aktif": { "type": "boolean" },
         "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "createdAt": { "type": "string", "format": "date-time" },
