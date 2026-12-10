@@ -1,0 +1,266 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil pengguna sistem dan peran akses RBAC",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 120 },
+        "nama": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["admin", "ketua", "bendahara", "sekretaris"] },
+        "aktif": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "nama", "role", "aktif", "createdAt", "updatedAt"]
+    },
+    "UserInvite": {
+      "title": "UserInvite",
+      "description": "Undangan email untuk penetapan peran pengurus saat pertama kali login",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 120 },
+        "nama": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["admin", "ketua", "bendahara", "sekretaris"] },
+        "aktif": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "nama", "role", "aktif", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Anggota": {
+      "title": "Anggota",
+      "description": "Data anggota RUKEM RW 02 Singowignyo",
+      "type": "object",
+      "properties": {
+        "nama": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "noAnggota": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "rt": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "alamat": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "telepon": { "type": "string", "maxLength": 30 },
+        "status": { "type": "string", "enum": ["Aktif", "Nonaktif", "Pindah", "Meninggal"] },
+        "tanggalDaftar": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "keterangan": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nama", "noAnggota", "rt", "alamat", "telepon", "status", "tanggalDaftar", "keterangan", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Pengurus": {
+      "title": "Pengurus",
+      "description": "Data pengurus RUKEM RW 02 Singowignyo",
+      "type": "object",
+      "properties": {
+        "nama": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "jabatan": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "rt": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "telepon": { "type": "string", "maxLength": 30 },
+        "periode": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["Aktif", "Nonaktif"] },
+        "keterangan": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nama", "jabatan", "rt", "telepon", "periode", "status", "keterangan", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Iuran": {
+      "title": "Iuran",
+      "description": "Pencatatan iuran anggota RUKEM",
+      "type": "object",
+      "properties": {
+        "tanggal": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "namaAnggota": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "rt": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "bulan": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "nominal": { "type": "number" },
+        "metode": { "type": "string", "enum": ["Tunai", "Transfer"] },
+        "status": { "type": "string", "enum": ["Lunas", "Belum Lunas"] },
+        "keterangan": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tanggal", "namaAnggota", "rt", "bulan", "nominal", "metode", "status", "keterangan", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Kas": {
+      "title": "Kas",
+      "description": "Buku kas masuk dan keluar RUKEM",
+      "type": "object",
+      "properties": {
+        "tanggal": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "jenis": { "type": "string", "enum": ["Masuk", "Keluar"] },
+        "kategori": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "uraian": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "nominal": { "type": "number" },
+        "penanggungJawab": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "keterangan": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tanggal", "jenis", "kategori", "uraian", "nominal", "penanggungJawab", "keterangan", "createdBy", "createdAt", "updatedAt"]
+    },
+    "KotakKeliling": {
+      "title": "KotakKeliling",
+      "description": "Penerimaan kotak keliling pengajian atau kegiatan warga",
+      "type": "object",
+      "properties": {
+        "tanggal": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "lokasi": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "petugas": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "nominal": { "type": "number" },
+        "statusSetor": { "type": "string", "enum": ["Sudah Disetor", "Belum Disetor"] },
+        "keterangan": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tanggal", "lokasi", "petugas", "nominal", "statusSetor", "keterangan", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Dana17": {
+      "title": "Dana17",
+      "description": "Pengelolaan kas Dana 17 Agustus RW 02 Singowignyo",
+      "type": "object",
+      "properties": {
+        "tanggal": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "jenis": { "type": "string", "enum": ["Masuk", "Keluar"] },
+        "uraian": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "nominal": { "type": "number" },
+        "penanggungJawab": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "keterangan": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tanggal", "jenis", "uraian", "nominal", "penanggungJawab", "keterangan", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Inventaris": {
+      "title": "Inventaris",
+      "description": "Inventaris perlengkapan RUKEM",
+      "type": "object",
+      "properties": {
+        "kodeBarang": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "namaBarang": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "jumlah": { "type": "number" },
+        "satuan": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "kondisi": { "type": "string", "enum": ["Baik", "Rusak Ringan", "Rusak Berat"] },
+        "lokasi": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "tanggalPerolehan": { "type": "string", "maxLength": 20 },
+        "keterangan": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["kodeBarang", "namaBarang", "jumlah", "satuan", "kondisi", "lokasi", "tanggalPerolehan", "keterangan", "createdBy", "createdAt", "updatedAt"]
+    },
+    "JadwalPengajian": {
+      "title": "JadwalPengajian",
+      "description": "Jadwal rutin pengajian RUKEM RW 02 Singowignyo",
+      "type": "object",
+      "properties": {
+        "tanggal": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "waktu": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "tuanRumah": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "rt": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "alamat": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "penceramah": { "type": "string", "maxLength": 120 },
+        "topik": { "type": "string", "maxLength": 180 },
+        "status": { "type": "string", "enum": ["Terjadwal", "Selesai", "Ditunda"] },
+        "keterangan": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tanggal", "waktu", "tuanRumah", "rt", "alamat", "penceramah", "topik", "status", "keterangan", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Pengumuman": {
+      "title": "Pengumuman",
+      "description": "Pengumuman resmi untuk pengurus dan warga RUKEM",
+      "type": "object",
+      "properties": {
+        "tanggal": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "judul": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "kategori": { "type": "string", "enum": ["Umum", "Pengajian", "Berita Duka", "Keuangan", "Kegiatan 17 Agustus"] },
+        "isi": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "penulis": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "aktif": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tanggal", "judul", "kategori", "isi", "penulis", "aktif", "createdBy", "createdAt", "updatedAt"]
+    },
+    "DanaTuanRumah": {
+      "title": "DanaTuanRumah",
+      "description": "Alokasi bagian tuan rumah pengajian (Rp20.000 per iuran Rp25.000)",
+      "type": "object",
+      "properties": {
+        "tanggal": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "bulan": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "namaAnggota": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "tuanRumah": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "nominal": { "type": "number" },
+        "statusSerah": { "type": "string", "enum": ["Belum Diserahkan", "Sudah Diserahkan"] },
+        "keterangan": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tanggal", "bulan", "namaAnggota", "tuanRumah", "nominal", "statusSerah", "keterangan", "createdBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil pengguna sistem yang terautentikasi beserta perannya"
+    },
+    "/user_invites/{inviteId}": {
+      "schema": { "$ref": "#/entities/UserInvite" },
+      "description": "Daftar email pengurus yang diundang beserta penetapan perannya"
+    },
+    "/anggota/{anggotaId}": {
+      "schema": { "$ref": "#/entities/Anggota" },
+      "description": "Data master anggota RUKEM RW 02 Singowignyo"
+    },
+    "/pengurus/{pengurusId}": {
+      "schema": { "$ref": "#/entities/Pengurus" },
+      "description": "Data struktur pengurus RUKEM"
+    },
+    "/iuran/{iuranId}": {
+      "schema": { "$ref": "#/entities/Iuran" },
+      "description": "Transaksi iuran anggota"
+    },
+    "/kas/{kasId}": {
+      "schema": { "$ref": "#/entities/Kas" },
+      "description": "Buku kas masuk dan kas keluar RUKEM"
+    },
+    "/kotak_keliling/{kotakId}": {
+      "schema": { "$ref": "#/entities/KotakKeliling" },
+      "description": "Catatan perolehan kotak keliling"
+    },
+    "/dana_17/{danaId}": {
+      "schema": { "$ref": "#/entities/Dana17" },
+      "description": "Catatan pemasukan dan pengeluaran Dana 17 Agustus"
+    },
+    "/inventaris/{inventarisId}": {
+      "schema": { "$ref": "#/entities/Inventaris" },
+      "description": "Daftar inventaris barang perlengkapan RUKEM"
+    },
+    "/jadwal_pengajian/{jadwalId}": {
+      "schema": { "$ref": "#/entities/JadwalPengajian" },
+      "description": "Jadwal kegiatan pengajian warga"
+    },
+    "/pengumuman/{pengumumanId}": {
+      "schema": { "$ref": "#/entities/Pengumuman" },
+      "description": "Daftar pengumuman dan informasi organisasi"
+    },
+    "/dana_tuan_rumah/{danaId}": {
+      "schema": { "$ref": "#/entities/DanaTuanRumah" },
+      "description": "Alokasi dana bagian tuan rumah pengajian dari pembagian iuran"
+    }
+  }
+}

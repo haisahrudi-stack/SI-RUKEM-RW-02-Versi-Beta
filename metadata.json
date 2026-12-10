@@ -1,0 +1,8 @@
+{
+  "name": "SI RUKEM RW 02 Singowignyo",
+  "description": "Sistem Informasi Administrasi Rukun Kematian (RUKEM) RW 02 Singowignyo untuk pengelolaan anggota, pengurus, iuran, kas, kotak keliling, Dana 17 Agustus, inventaris, jadwal pengajian, pengumuman, dan ekspor laporan CSV.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

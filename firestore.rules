@@ -1,0 +1,434 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Primitive Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() && request.auth.token.email.lower() == 'haisah.rudi@gmail.com';
+    }
+
+    function myInviteId() {
+      return request.auth.token.email.lower().replace('[^a-z0-9]', '_');
+    }
+
+    function hasValidInviteFor(targetRole) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/user_invites/$(myInviteId()))
+        && get(/databases/$(database)/documents/user_invites/$(myInviteId())).data.email.lower() == request.auth.token.email.lower()
+        && get(/databases/$(database)/documents/user_invites/$(myInviteId())).data.aktif == true
+        && get(/databases/$(database)/documents/user_invites/$(myInviteId())).data.role == targetRole;
+    }
+
+    function hasActiveProfile() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.aktif == true;
+    }
+
+    function currentRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (hasActiveProfile() && currentRole() == 'admin');
+    }
+
+    function isValidRole(role) {
+      return role in ['admin', 'ketua', 'bendahara', 'sekretaris'];
+    }
+
+    function isOperationalReader() {
+      return isAdmin() || (hasActiveProfile() && isValidRole(currentRole()));
+    }
+
+    function canManageFinance() {
+      return isAdmin() || (hasActiveProfile() && (currentRole() == 'ketua' || currentRole() == 'bendahara'));
+    }
+
+    function canManageSecretariat() {
+      return isAdmin() || (hasActiveProfile() && (currentRole() == 'ketua' || currentRole() == 'sekretaris'));
+    }
+
+    function isOwnerUid(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function hasValidAuditCreate(data) {
+      return data.createdBy is string
+        && data.createdBy == request.auth.uid
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function hasValidAuditUpdate(data) {
+      return data.createdBy == existing().createdBy
+        && data.createdAt == existing().createdAt
+        && data.updatedAt == request.time;
+    }
+
+    // 3. Entity Validation Helpers
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'nama', 'role', 'aktif', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'nama', 'role', 'aktif', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 100
+        && data.role is string && isValidRole(data.role)
+        && data.aktif is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserInvite(data) {
+      return data.keys().hasAll(['email', 'nama', 'role', 'aktif', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'nama', 'role', 'aktif', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 100
+        && data.role is string && isValidRole(data.role)
+        && data.aktif is bool
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnggota(data) {
+      return data.keys().hasAll(['nama', 'noAnggota', 'rt', 'alamat', 'telepon', 'status', 'tanggalDaftar', 'keterangan', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['nama', 'noAnggota', 'rt', 'alamat', 'telepon', 'status', 'tanggalDaftar', 'keterangan', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 120
+        && data.noAnggota is string && data.noAnggota.size() >= 1 && data.noAnggota.size() <= 40
+        && data.rt is string && data.rt.size() >= 1 && data.rt.size() <= 20
+        && data.alamat is string && data.alamat.size() >= 1 && data.alamat.size() <= 240
+        && data.telepon is string && data.telepon.size() <= 30
+        && data.status in ['Aktif', 'Nonaktif', 'Pindah', 'Meninggal']
+        && data.tanggalDaftar is string && data.tanggalDaftar.size() >= 8 && data.tanggalDaftar.size() <= 20
+        && data.keterangan is string && data.keterangan.size() <= 500
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPengurus(data) {
+      return data.keys().hasAll(['nama', 'jabatan', 'rt', 'telepon', 'periode', 'status', 'keterangan', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['nama', 'jabatan', 'rt', 'telepon', 'periode', 'status', 'keterangan', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 120
+        && data.jabatan is string && data.jabatan.size() >= 1 && data.jabatan.size() <= 80
+        && data.rt is string && data.rt.size() >= 1 && data.rt.size() <= 20
+        && data.telepon is string && data.telepon.size() <= 30
+        && data.periode is string && data.periode.size() >= 1 && data.periode.size() <= 40
+        && data.status in ['Aktif', 'Nonaktif']
+        && data.keterangan is string && data.keterangan.size() <= 500
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidIuran(data) {
+      return data.keys().hasAll(['tanggal', 'namaAnggota', 'rt', 'bulan', 'nominal', 'metode', 'status', 'keterangan', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['tanggal', 'namaAnggota', 'rt', 'bulan', 'nominal', 'metode', 'status', 'keterangan', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.tanggal is string && data.tanggal.size() >= 8 && data.tanggal.size() <= 20
+        && data.namaAnggota is string && data.namaAnggota.size() >= 1 && data.namaAnggota.size() <= 120
+        && data.rt is string && data.rt.size() >= 1 && data.rt.size() <= 20
+        && data.bulan is string && data.bulan.size() >= 4 && data.bulan.size() <= 30
+        && (data.nominal is int || data.nominal is float) && data.nominal >= 0 && data.nominal <= 1000000000
+        && data.metode in ['Tunai', 'Transfer']
+        && data.status in ['Lunas', 'Belum Lunas']
+        && data.keterangan is string && data.keterangan.size() <= 500
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidKas(data) {
+      return data.keys().hasAll(['tanggal', 'jenis', 'kategori', 'uraian', 'nominal', 'penanggungJawab', 'keterangan', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['tanggal', 'jenis', 'kategori', 'uraian', 'nominal', 'penanggungJawab', 'keterangan', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.tanggal is string && data.tanggal.size() >= 8 && data.tanggal.size() <= 20
+        && data.jenis in ['Masuk', 'Keluar']
+        && data.kategori is string && data.kategori.size() >= 1 && data.kategori.size() <= 80
+        && data.uraian is string && data.uraian.size() >= 1 && data.uraian.size() <= 240
+        && (data.nominal is int || data.nominal is float) && data.nominal >= 0 && data.nominal <= 1000000000
+        && data.penanggungJawab is string && data.penanggungJawab.size() >= 1 && data.penanggungJawab.size() <= 100
+        && data.keterangan is string && data.keterangan.size() <= 500
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidKotakKeliling(data) {
+      return data.keys().hasAll(['tanggal', 'lokasi', 'petugas', 'nominal', 'statusSetor', 'keterangan', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['tanggal', 'lokasi', 'petugas', 'nominal', 'statusSetor', 'keterangan', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.tanggal is string && data.tanggal.size() >= 8 && data.tanggal.size() <= 20
+        && data.lokasi is string && data.lokasi.size() >= 1 && data.lokasi.size() <= 160
+        && data.petugas is string && data.petugas.size() >= 1 && data.petugas.size() <= 100
+        && (data.nominal is int || data.nominal is float) && data.nominal >= 0 && data.nominal <= 1000000000
+        && data.statusSetor in ['Sudah Disetor', 'Belum Disetor']
+        && data.keterangan is string && data.keterangan.size() <= 500
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDana17(data) {
+      return data.keys().hasAll(['tanggal', 'jenis', 'uraian', 'nominal', 'penanggungJawab', 'keterangan', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['tanggal', 'jenis', 'uraian', 'nominal', 'penanggungJawab', 'keterangan', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.tanggal is string && data.tanggal.size() >= 8 && data.tanggal.size() <= 20
+        && data.jenis in ['Masuk', 'Keluar']
+        && data.uraian is string && data.uraian.size() >= 1 && data.uraian.size() <= 240
+        && (data.nominal is int || data.nominal is float) && data.nominal >= 0 && data.nominal <= 1000000000
+        && data.penanggungJawab is string && data.penanggungJawab.size() >= 1 && data.penanggungJawab.size() <= 100
+        && data.keterangan is string && data.keterangan.size() <= 500
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInventaris(data) {
+      return data.keys().hasAll(['kodeBarang', 'namaBarang', 'jumlah', 'satuan', 'kondisi', 'lokasi', 'tanggalPerolehan', 'keterangan', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['kodeBarang', 'namaBarang', 'jumlah', 'satuan', 'kondisi', 'lokasi', 'tanggalPerolehan', 'keterangan', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.kodeBarang is string && data.kodeBarang.size() >= 1 && data.kodeBarang.size() <= 40
+        && data.namaBarang is string && data.namaBarang.size() >= 1 && data.namaBarang.size() <= 140
+        && (data.jumlah is int || data.jumlah is float) && data.jumlah >= 0 && data.jumlah <= 1000000
+        && data.satuan is string && data.satuan.size() >= 1 && data.satuan.size() <= 30
+        && data.kondisi in ['Baik', 'Rusak Ringan', 'Rusak Berat']
+        && data.lokasi is string && data.lokasi.size() >= 1 && data.lokasi.size() <= 120
+        && data.tanggalPerolehan is string && data.tanggalPerolehan.size() <= 20
+        && data.keterangan is string && data.keterangan.size() <= 500
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJadwalPengajian(data) {
+      return data.keys().hasAll(['tanggal', 'waktu', 'tuanRumah', 'rt', 'alamat', 'penceramah', 'topik', 'status', 'keterangan', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['tanggal', 'waktu', 'tuanRumah', 'rt', 'alamat', 'penceramah', 'topik', 'status', 'keterangan', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.tanggal is string && data.tanggal.size() >= 8 && data.tanggal.size() <= 20
+        && data.waktu is string && data.waktu.size() >= 1 && data.waktu.size() <= 30
+        && data.tuanRumah is string && data.tuanRumah.size() >= 1 && data.tuanRumah.size() <= 120
+        && data.rt is string && data.rt.size() >= 1 && data.rt.size() <= 20
+        && data.alamat is string && data.alamat.size() >= 1 && data.alamat.size() <= 240
+        && data.penceramah is string && data.penceramah.size() <= 120
+        && data.topik is string && data.topik.size() <= 180
+        && data.status in ['Terjadwal', 'Selesai', 'Ditunda']
+        && data.keterangan is string && data.keterangan.size() <= 500
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPengumuman(data) {
+      return data.keys().hasAll(['tanggal', 'judul', 'kategori', 'isi', 'penulis', 'aktif', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['tanggal', 'judul', 'kategori', 'isi', 'penulis', 'aktif', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.tanggal is string && data.tanggal.size() >= 8 && data.tanggal.size() <= 20
+        && data.judul is string && data.judul.size() >= 1 && data.judul.size() <= 160
+        && data.kategori in ['Umum', 'Pengajian', 'Berita Duka', 'Keuangan', 'Kegiatan 17 Agustus']
+        && data.isi is string && data.isi.size() >= 1 && data.isi.size() <= 2000
+        && data.penulis is string && data.penulis.size() >= 1 && data.penulis.size() <= 100
+        && data.aktif is bool
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDanaTuanRumah(data) {
+      return data.keys().hasAll(['tanggal', 'bulan', 'namaAnggota', 'tuanRumah', 'nominal', 'statusSerah', 'keterangan', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['tanggal', 'bulan', 'namaAnggota', 'tuanRumah', 'nominal', 'statusSerah', 'keterangan', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.tanggal is string && data.tanggal.size() >= 8 && data.tanggal.size() <= 20
+        && data.bulan is string && data.bulan.size() >= 4 && data.bulan.size() <= 30
+        && data.namaAnggota is string && data.namaAnggota.size() >= 1 && data.namaAnggota.size() <= 120
+        && data.tuanRumah is string && data.tuanRumah.size() >= 1 && data.tuanRumah.size() <= 120
+        && (data.nominal is int || data.nominal is float) && data.nominal >= 0 && data.nominal <= 1000000000
+        && data.statusSerah in ['Belum Diserahkan', 'Sudah Diserahkan']
+        && data.keterangan is string && data.keterangan.size() <= 500
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwnerUid(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isSignedIn()
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().email.lower() == request.auth.token.email.lower()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isBootstrappedAdmin() && incoming().uid == request.auth.uid && incoming().role == 'admin' && incoming().aktif == true)
+          || (incoming().uid == request.auth.uid && incoming().aktif == true && hasValidInviteFor(incoming().role))
+          || isAdmin()
+        );
+      allow update: if isValidId(userId)
+        && isSignedIn()
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'role', 'aktif', 'updatedAt']))
+          || (isOwnerUid(userId)
+            && incoming().role == existing().role
+            && incoming().aktif == existing().aktif
+            && incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+
+    match /user_invites/{inviteId} {
+      allow get: if isValidId(inviteId) && (isAdmin() || (isSignedIn() && existing().email.lower() == request.auth.token.email.lower()));
+      allow list: if isAdmin();
+      allow create: if isValidId(inviteId)
+        && isAdmin()
+        && isValidUserInvite(incoming())
+        && hasValidAuditCreate(incoming());
+      allow update: if isValidId(inviteId)
+        && isAdmin()
+        && isValidUserInvite(incoming())
+        && hasValidAuditUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'nama', 'role', 'aktif', 'updatedAt']);
+      allow delete: if isValidId(inviteId) && isAdmin();
+    }
+
+    match /anggota/{anggotaId} {
+      allow get: if isValidId(anggotaId) && isOperationalReader();
+      allow list: if isOperationalReader();
+      allow create: if isValidId(anggotaId) && canManageSecretariat() && isValidAnggota(incoming()) && hasValidAuditCreate(incoming());
+      allow update: if isValidId(anggotaId)
+        && canManageSecretariat()
+        && isValidAnggota(incoming())
+        && hasValidAuditUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'noAnggota', 'rt', 'alamat', 'telepon', 'status', 'tanggalDaftar', 'keterangan', 'updatedAt']);
+      allow delete: if isValidId(anggotaId) && canManageSecretariat();
+    }
+
+    match /pengurus/{pengurusId} {
+      allow get: if isValidId(pengurusId) && isOperationalReader();
+      allow list: if isOperationalReader();
+      allow create: if isValidId(pengurusId) && canManageSecretariat() && isValidPengurus(incoming()) && hasValidAuditCreate(incoming());
+      allow update: if isValidId(pengurusId)
+        && canManageSecretariat()
+        && isValidPengurus(incoming())
+        && hasValidAuditUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'jabatan', 'rt', 'telepon', 'periode', 'status', 'keterangan', 'updatedAt']);
+      allow delete: if isValidId(pengurusId) && canManageSecretariat();
+    }
+
+    match /iuran/{iuranId} {
+      allow get: if isValidId(iuranId) && isOperationalReader();
+      allow list: if isOperationalReader();
+      allow create: if isValidId(iuranId) && canManageFinance() && isValidIuran(incoming()) && hasValidAuditCreate(incoming());
+      allow update: if isValidId(iuranId)
+        && canManageFinance()
+        && isValidIuran(incoming())
+        && hasValidAuditUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['tanggal', 'namaAnggota', 'rt', 'bulan', 'nominal', 'metode', 'status', 'keterangan', 'updatedAt']);
+      allow delete: if isValidId(iuranId) && canManageFinance();
+    }
+
+    match /kas/{kasId} {
+      allow get: if isValidId(kasId) && isOperationalReader();
+      allow list: if isOperationalReader();
+      allow create: if isValidId(kasId) && canManageFinance() && isValidKas(incoming()) && hasValidAuditCreate(incoming());
+      allow update: if isValidId(kasId)
+        && canManageFinance()
+        && isValidKas(incoming())
+        && hasValidAuditUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['tanggal', 'jenis', 'kategori', 'uraian', 'nominal', 'penanggungJawab', 'keterangan', 'updatedAt']);
+      allow delete: if isValidId(kasId) && canManageFinance();
+    }
+
+    match /kotak_keliling/{kotakId} {
+      allow get: if isValidId(kotakId) && isOperationalReader();
+      allow list: if isOperationalReader();
+      allow create: if isValidId(kotakId) && canManageFinance() && isValidKotakKeliling(incoming()) && hasValidAuditCreate(incoming());
+      allow update: if isValidId(kotakId)
+        && canManageFinance()
+        && isValidKotakKeliling(incoming())
+        && hasValidAuditUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['tanggal', 'lokasi', 'petugas', 'nominal', 'statusSetor', 'keterangan', 'updatedAt']);
+      allow delete: if isValidId(kotakId) && canManageFinance();
+    }
+
+    match /dana_17/{danaId} {
+      allow get: if isValidId(danaId) && isOperationalReader();
+      allow list: if isOperationalReader();
+      allow create: if isValidId(danaId) && canManageFinance() && isValidDana17(incoming()) && hasValidAuditCreate(incoming());
+      allow update: if isValidId(danaId)
+        && canManageFinance()
+        && isValidDana17(incoming())
+        && hasValidAuditUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['tanggal', 'jenis', 'uraian', 'nominal', 'penanggungJawab', 'keterangan', 'updatedAt']);
+      allow delete: if isValidId(danaId) && canManageFinance();
+    }
+
+    match /inventaris/{inventarisId} {
+      allow get: if isValidId(inventarisId) && isOperationalReader();
+      allow list: if isOperationalReader();
+      allow create: if isValidId(inventarisId) && canManageSecretariat() && isValidInventaris(incoming()) && hasValidAuditCreate(incoming());
+      allow update: if isValidId(inventarisId)
+        && canManageSecretariat()
+        && isValidInventaris(incoming())
+        && hasValidAuditUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['kodeBarang', 'namaBarang', 'jumlah', 'satuan', 'kondisi', 'lokasi', 'tanggalPerolehan', 'keterangan', 'updatedAt']);
+      allow delete: if isValidId(inventarisId) && canManageSecretariat();
+    }
+
+    match /jadwal_pengajian/{jadwalId} {
+      allow get: if isValidId(jadwalId) && isOperationalReader();
+      allow list: if isOperationalReader();
+      allow create: if isValidId(jadwalId) && canManageSecretariat() && isValidJadwalPengajian(incoming()) && hasValidAuditCreate(incoming());
+      allow update: if isValidId(jadwalId)
+        && canManageSecretariat()
+        && isValidJadwalPengajian(incoming())
+        && hasValidAuditUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['tanggal', 'waktu', 'tuanRumah', 'rt', 'alamat', 'penceramah', 'topik', 'status', 'keterangan', 'updatedAt']);
+      allow delete: if isValidId(jadwalId) && canManageSecretariat();
+    }
+
+    match /pengumuman/{pengumumanId} {
+      allow get: if isValidId(pengumumanId) && isOperationalReader();
+      allow list: if isOperationalReader();
+      allow create: if isValidId(pengumumanId) && canManageSecretariat() && isValidPengumuman(incoming()) && hasValidAuditCreate(incoming());
+      allow update: if isValidId(pengumumanId)
+        && canManageSecretariat()
+        && isValidPengumuman(incoming())
+        && hasValidAuditUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['tanggal', 'judul', 'kategori', 'isi', 'penulis', 'aktif', 'updatedAt']);
+      allow delete: if isValidId(pengumumanId) && canManageSecretariat();
+    }
+
+    match /dana_tuan_rumah/{danaId} {
+      allow get: if isValidId(danaId) && isOperationalReader();
+      allow list: if isOperationalReader();
+      allow create: if isValidId(danaId) && canManageFinance() && isValidDanaTuanRumah(incoming()) && hasValidAuditCreate(incoming());
+      allow update: if isValidId(danaId)
+        && canManageFinance()
+        && isValidDanaTuanRumah(incoming())
+        && hasValidAuditUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['tanggal', 'bulan', 'namaAnggota', 'tuanRumah', 'nominal', 'statusSerah', 'keterangan', 'updatedAt']);
+      allow delete: if isValidId(danaId) && canManageFinance();
+    }
+  }
+}
